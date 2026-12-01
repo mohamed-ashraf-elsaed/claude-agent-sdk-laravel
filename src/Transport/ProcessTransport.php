@@ -156,6 +156,13 @@ class ProcessTransport
             usleep(10000); // 10ms
         }
 
+        // The final isRunning() call reads the pipes, so the last chunk the CLI
+        // wrote before exiting (normally the result message) may still be unread.
+        $buffer .= $process->getIncrementalOutput();
+        foreach ($this->drainLines($buffer) as $message) {
+            $messages[] = $message;
+        }
+
         // Process remaining buffer
         $message = $this->parseLine($buffer);
         if ($message) {
@@ -245,6 +252,14 @@ class ProcessTransport
             }
 
             usleep(10000); // 10ms
+        }
+
+        // The final isRunning() call reads the pipes, so the last chunk the CLI
+        // wrote before exiting (normally the result message) may still be unread.
+        $buffer .= $this->process->getIncrementalOutput();
+        foreach ($this->drainLines($buffer) as $message) {
+            $hasMessages = true;
+            yield $message;
         }
 
         // Process remaining buffer
@@ -440,6 +455,28 @@ PHP;
         $args[] = $prompt;
 
         return $args;
+    }
+
+    /**
+     * Parse every complete line in the buffer and leave the trailing partial line in it.
+     *
+     * @return Message[]
+     */
+    private function drainLines(string &$buffer): array
+    {
+        $messages = [];
+
+        while (($pos = strpos($buffer, "\n")) !== false) {
+            $line = substr($buffer, 0, $pos);
+            $buffer = substr($buffer, $pos + 1);
+
+            $message = $this->parseLine($line);
+            if ($message) {
+                $messages[] = $message;
+            }
+        }
+
+        return $messages;
     }
 
     /**

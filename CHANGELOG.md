@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.4.1] - 2026-12-01
+
+### Fixed
+- `ProcessTransport::stream()` and `run()` with a `canUseTool` handler could drop the last stdout chunk the CLI wrote just before exiting, usually the result message. The result then had no `ResultMessage`, so `text()` returned null and `isError()` returned true even though the CLI exited 0. The transport now reads the remaining output after the polling loop ends (#9, reported by @mattabate).
+
 ## [1.4.0] - 2026-11-01
 
 ### Removed
